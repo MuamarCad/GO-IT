@@ -87,8 +87,12 @@ func (s *Server) Cases(w http.ResponseWriter, r *http.Request) {
 func (s *Server) CaseStart(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	id, sess := s.Sessions.Load(r)
-	if sess.Attempt.Slug != slug || sess.Attempt.Completed {
-		state, view, err := s.CaseSvc.Start(slug)
+	difficulty := r.URL.Query().Get("difficulty")
+	if difficulty == "" {
+		difficulty = sess.Attempt.Difficulty
+	}
+	if sess.Attempt.Slug != slug || sess.Attempt.Completed || (difficulty != "" && sess.Attempt.Difficulty != difficulty) {
+		state, view, err := s.CaseSvc.StartDifficulty(slug, difficulty)
 		if err != nil {
 			s.NotFound(w, r)
 			return

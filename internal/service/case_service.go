@@ -45,17 +45,24 @@ func (s *CaseService) Get(slug string) (domain.CareerCase, error) {
 }
 
 func (s *CaseService) Start(slug string) (domain.AttemptState, domain.QuestionView, error) {
+	return s.StartDifficulty(slug, "hard")
+}
+
+func (s *CaseService) StartDifficulty(slug, difficulty string) (domain.AttemptState, domain.QuestionView, error) {
 	c, err := s.Get(slug)
 	if err != nil {
 		return domain.AttemptState{}, domain.QuestionView{}, err
 	}
+	difficulty = normalizeDifficulty(difficulty)
+	c = caseForDifficulty(c, difficulty)
 	if len(c.Questions) == 0 {
 		return domain.AttemptState{}, domain.QuestionView{}, fmt.Errorf("case has no questions")
 	}
 	state := domain.AttemptState{
-		Slug:    slug,
-		Index:   0,
-		Answers: map[string]string{},
+		Slug:       slug,
+		Difficulty: difficulty,
+		Index:      0,
+		Answers:    map[string]string{},
 	}
 	return state, questionView(c, 0, ""), nil
 }
@@ -65,6 +72,7 @@ func (s *CaseService) Current(state domain.AttemptState) (domain.QuestionView, e
 	if err != nil {
 		return domain.QuestionView{}, err
 	}
+	c = caseForDifficulty(c, state.Difficulty)
 	if state.Completed {
 		return domain.QuestionView{Case: c, Completed: true, Total: len(c.Questions)}, nil
 	}
@@ -82,6 +90,7 @@ func (s *CaseService) Answer(state domain.AttemptState, questionID, optionID str
 	if err != nil {
 		return state, domain.AnswerOutcome{}, err
 	}
+	c = caseForDifficulty(c, state.Difficulty)
 	if state.Completed {
 		return state, domain.AnswerOutcome{}, ErrCaseCompleted
 	}
@@ -126,6 +135,7 @@ func (s *CaseService) Result(state domain.AttemptState) (domain.CaseResult, erro
 	if err != nil {
 		return domain.CaseResult{}, err
 	}
+	c = caseForDifficulty(c, state.Difficulty)
 	if !state.Completed {
 		return domain.CaseResult{}, ErrStepMismatch
 	}
@@ -203,4 +213,30 @@ func correctOption(q domain.CaseQuestion) (domain.CaseOption, bool) {
 		}
 	}
 	return domain.CaseOption{}, false
+}
+
+func normalizeDifficulty(difficulty string) string {
+	switch difficulty {
+	case "easy", "medium", "hard":
+		return difficulty
+	default:
+		return "hard"
+	}
+}
+
+func caseForDifficulty(c domain.CareerCase, difficulty string) domain.CareerCase {
+	difficulty = normalizeDifficulty(difficulty)
+	count := len(c.Questions)
+	switch difficulty {
+	case "easy":
+		if count > 6 {
+			count = 6
+		}
+	case "medium":
+		if count > 12 {
+			count = 12
+		}
+	}
+	c.Questions = append([]domain.CaseQuestion(nil), c.Questions[:count]...)
+	return c
 }

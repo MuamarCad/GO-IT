@@ -8,6 +8,27 @@ import (
 	"go-it/internal/domain"
 )
 
+func TestCaseDifficultyQuestionCounts(t *testing.T) {
+	s := NewCaseService(cases.All())
+	tests := []struct {
+		difficulty string
+		want       int
+	}{
+		{"easy", 6},
+		{"medium", 12},
+		{"hard", 20},
+	}
+	for _, tc := range tests {
+		_, view, err := s.StartDifficulty("frontend", tc.difficulty)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.difficulty, err)
+		}
+		if view.Total != tc.want {
+			t.Errorf("%s: получили %d вопросов, ожидали %d", tc.difficulty, view.Total, tc.want)
+		}
+	}
+}
+
 func TestCaseHappyPath(t *testing.T) {
 	s := NewCaseService(cases.All())
 	state, view, err := s.Start("frontend")

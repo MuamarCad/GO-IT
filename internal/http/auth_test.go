@@ -117,10 +117,13 @@ func TestLoginPageIsPlainAndStateless(t *testing.T) {
 	if regexp.MustCompile(`name="(email|password|phone)"[^>]*value="[^"]+"`).MatchString(body) {
 		t.Error("поля входа должны быть пустыми")
 	}
-	for _, want := range []string{`formaction="/auth/vk"`, `formaction="/auth/yandex"`, `name="quick" value="mentor"`, `name="quick" value="partner"`} {
+	for _, want := range []string{`formaction="/auth/vk"`, `formaction="/auth/yandex"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("нет элемента %s", want)
 		}
+	}
+	if strings.Contains(body, "Войти как Ментор") || strings.Contains(body, "Войти как Партнёр") || strings.Contains(body, `name="quick"`) {
+		t.Error("быстрые дублирующие кнопки ролей не должны отображаться на странице входа")
 	}
 }
 
@@ -140,9 +143,6 @@ func TestLoginAlwaysRedirectsToChosenRoleWithoutCookies(t *testing.T) {
 		{"мусор в полях", "POST", "/auth", url.Values{"role": {"mentor"}, "email": {"не почта"}, "password": {"1"}, "phone": {"abc"}}, "/lk/mentor"},
 		{"очень длинный email", "POST", "/auth", url.Values{"role": {"partner"}, "email": {strings.Repeat("a", 500) + "@x.ru"}}, "/lk/partner"},
 		{"неизвестная роль", "POST", "/auth", url.Values{"role": {"admin"}}, "/lk/student"},
-		{"быстрый вход ментора", "POST", "/auth", url.Values{"role": {"student"}, "quick": {"mentor"}}, "/lk/mentor"},
-		{"быстрый вход партнёра", "POST", "/auth", url.Values{"quick": {"partner"}}, "/lk/partner"},
-		{"быстрый вход с мусором", "POST", "/auth", url.Values{"quick": {"root"}, "role": {"partner"}}, "/lk/partner"},
 		{"VK, POST", "POST", "/auth/vk", url.Values{"role": {"mentor"}}, "/lk/mentor"},
 		{"Yandex, POST", "POST", "/auth/yandex", url.Values{"role": {"partner"}}, "/lk/partner"},
 		{"VK, GET", "GET", "/auth/vk?role=mentor", nil, "/lk/mentor"},
@@ -173,7 +173,7 @@ func TestLoginRedirectTargetsAreFixedPaths(t *testing.T) {
 	ts := authTestServer(t)
 	c := noFollow(&http.Client{})
 	for _, evil := range []string{"//evil.example", "https://evil.example", "/lk/../admin", "student\r\nLocation: https://evil.example"} {
-		res, err := c.PostForm(ts.URL+"/auth", url.Values{"role": {evil}, "quick": {evil}})
+		res, err := c.PostForm(ts.URL+"/auth", url.Values{"role": {evil}})
 		if err != nil {
 			t.Fatal(err)
 		}

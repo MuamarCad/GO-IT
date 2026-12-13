@@ -9,6 +9,10 @@
       <h1>{{.Data.Task.Title}}</h1>
       <p><span class="tag">{{.Data.Task.Skills}}</span> <span class="tag">{{.Data.Task.Scale}}</span></p>
       <p>{{.Data.Task.Description}}</p>
+      <h2>Роль организации</h2>
+      <p>Организация даёт реальный контекст задачи, проверяет практический артефакт и формулирует обратную связь без обязательств на работу или стажировку.</p>
+      <h2>Как выполнить задачу</h2>
+      <p>1. Изучите описание и ожидаемый результат.<br>2. Создайте небольшой прототип или документ.<br>3. Проверьте результат по критериям.<br>4. Отправьте отклик и приложите ваши предложения в сообщении.</p>
       <p><strong>Ожидаемый результат:</strong> {{.Data.Task.ExpectedResult}}</p>
     </article>
     {{template "application_form" dict "Action" (printf "/volunteering/%s/applications" .Data.Task.Slug) "Title" "Отклик на задачу" "Submit" "Отправить отклик" "SentText" "Отклик сохранён." "Form" .Data.Form "CSRF" .CSRF}}

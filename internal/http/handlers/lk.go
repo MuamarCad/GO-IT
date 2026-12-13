@@ -238,6 +238,37 @@ type studentCompletedCase struct {
 	Passed    bool
 }
 
+type studentAvailableCase struct {
+	Slug       string
+	Title      string
+	Direction  string
+	Questions  int
+	InProgress bool
+}
+
+type studentRoadmap struct {
+	Name            string
+	Title           string
+	CompletedSteps  int
+	TotalSteps      int
+	ProgressPercent int
+}
+
+type studentNextTopic struct {
+	Phase       string
+	Name        string
+	Description string
+	Slug        string
+}
+
+type studentMentorSession struct {
+	Status     string
+	MentorName string
+	Date       string
+	Time       string
+	Topic      string
+}
+
 func directionLabel(slug string) string {
 	switch slug {
 	case "frontend":
@@ -313,6 +344,49 @@ func (s *Server) studentData(ctx context.Context) (map[string]any, error) {
 		nextMentor = recMentors[0].Name
 	}
 
+	activeCase := any(nil)
+	availableCases := make([]studentAvailableCase, 0)
+	for _, c := range s.CaseSvc.List() {
+		if done[c.Slug] {
+			continue
+		}
+		available := studentAvailableCase{
+			Slug:      c.Slug,
+			Title:     c.Title,
+			Direction: directionLabel(c.Slug),
+			Questions: len(c.Questions),
+		}
+		if done[c.Slug] {
+			available.InProgress = false
+		} else {
+			available.InProgress = false
+			if activeCase == nil {
+				activeCase = map[string]any{
+					"Slug":            c.Slug,
+					"Title":           c.Title,
+					"Direction":       directionLabel(c.Slug),
+					"CurrentStep":     1,
+					"TotalSteps":      len(c.Questions),
+					"ProgressPercent": 5,
+				}
+			}
+		}
+		availableCases = append(availableCases, available)
+	}
+
+	roadmaps := []studentRoadmap{
+		{Name: "Frontend", Title: "Frontend", CompletedSteps: 24, TotalSteps: 40, ProgressPercent: 60},
+		{Name: "Backend", Title: "Backend на Go", CompletedSteps: 14, TotalSteps: 43, ProgressPercent: 32},
+	}
+	nextTopics := []studentNextTopic{
+		{Phase: "Базовый", Name: "Адаптивная сетка", Description: "Соберите макет на Grid и проверьте ширину 360 px.", Slug: "frontend"},
+		{Phase: "Практика", Name: "Форма с ошибками", Description: "Добавьте подписи, валидацию и понятные состояния.", Slug: "frontend"},
+		{Phase: "Следующий шаг", Name: "HTTP и валидация", Description: "Разберите GET/POST и обработку неверного ввода.", Slug: "backend"},
+	}
+	mySessions := []studentMentorSession{
+		{Status: "Запланировано", MentorName: nextMentor, Date: "12 ноя", Time: "15:00", Topic: "CSS Grid и Flexbox"},
+	}
+
 	return map[string]any{
 		"UserName":         name,
 		"Initials":         render.Initials(name),
@@ -328,6 +402,11 @@ func (s *Server) studentData(ctx context.Context) (map[string]any, error) {
 		"RecommendedCases": recommended,
 		"AvailableMentors": recMentors,
 		"CompletedCases":   completed,
+		"ActiveCase":       activeCase,
+		"AvailableCases":   availableCases,
+		"Roadmaps":         roadmaps,
+		"NextTopics":       nextTopics,
+		"MySessions":       mySessions,
 		"NextConsultation": map[string]any{"MentorName": nextMentor, "Date": "12 ноя", "Time": "15:00", "Topic": "CSS Grid и Flexbox"},
 		"Radar": buildRadar(
 			[]string{"Frontend", "Backend", "PM", "Soft Skills", "Tools", "Design"},

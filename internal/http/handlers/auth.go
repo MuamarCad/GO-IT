@@ -50,13 +50,9 @@ func (s *Server) Login(w http.ResponseWriter, r *http.Request) {
 }
 
 // LoginPost ведёт в кабинет выбранной роли при любом содержимом формы, в том числе пустом.
-// Кнопки «Войти как Ментор/Партнёр» передают роль в поле quick.
 func (s *Server) LoginPost(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm() // ошибки разбора формы не важны: роль по умолчанию — ученик
 	role := normalizeRole(r.FormValue("role"))
-	if q := r.FormValue("quick"); validRole(q) {
-		role = q
-	}
 	http.Redirect(w, r, lkHome(role), http.StatusSeeOther)
 }
 

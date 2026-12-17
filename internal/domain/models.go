@@ -48,10 +48,11 @@ type CareerCase struct {
 // AttemptState tracks the user's progress through a case in the current
 // session — current question index, accumulated answers, and completion flag.
 type AttemptState struct {
-	Slug      string            `json:"slug"`
-	Index     int               `json:"index"`
-	Answers   map[string]string `json:"answers"`
-	Completed bool              `json:"completed"`
+	Slug       string            `json:"slug"`
+	Difficulty string            `json:"difficulty"`
+	Index      int               `json:"index"`
+	Answers    map[string]string `json:"answers"`
+	Completed  bool              `json:"completed"`
 }
 
 // QuestionView holds the current question together with the case context

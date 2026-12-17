@@ -13,9 +13,9 @@
     <div class="lk-section">
       <h3>Мои консультации</h3>
       {{if .Data.MySessions}}
-      <div class="lk-card-row">
+      <div class="lk-card-row lk-mentor-grid">
         {{range .Data.MySessions}}
-        <div class="lk-item">
+        <div class="lk-item lk-mentor-item">
           <div class="lk-badge lk-badge--ok">{{.Status}}</div>
           <div class="lk-item-body">
             <div class="lk-item-title">{{.MentorName}}</div>
@@ -32,15 +32,15 @@
     <!-- Каталог менторов -->
     <div class="lk-section">
       <h3>Каталог менторов</h3>
-      <div class="lk-card-row">
+      <div class="lk-card-row lk-mentor-grid">
         {{range .Data.AvailableMentors}}
-        <div class="lk-item">
+        <div class="lk-item lk-mentor-item">
           <div class="lk-badge lk-badge--primary">{{.Specialization}}</div>
           <div class="lk-item-body">
             <div class="lk-item-title">{{.Name}}</div>
             <p class="lk-item-meta">{{.Level}} · {{.Format}}</p>
           </div>
-          <a class="btn btn--outline btn--sm lk-item-action" href="/mentors/{{.Slug}}">Профиль</a>
+          <a class="btn btn--primary btn--sm lk-item-action" href="/mentors/{{.Slug}}">Профиль</a>
         </div>
         {{end}}
       </div>

@@ -186,6 +186,91 @@ func get(t *testing.T, client *http.Client, u string) (int, string) {
 	return res.StatusCode, string(mustRead(res))
 }
 
+func TestCasePageOffersThreeDifficultyLevels(t *testing.T) {
+	ts := testServer(t)
+	defer ts.Close()
+	status, body := get(t, ts.Client(), ts.URL+"/cases")
+	if status != http.StatusOK {
+		t.Fatalf("страница кейсов: статус %d", status)
+	}
+	for _, text := range []string{"Лёгкий", "Средний", "Сложный", "6 вопросов", "12 вопросов", "difficulty=hard"} {
+		if !strings.Contains(body, text) {
+			t.Errorf("страница кейсов не содержит %q", text)
+		}
+	}
+	for _, className := range []string{"case-difficulty--medium", "case-difficulty--hard"} {
+		if !strings.Contains(body, className) {
+			t.Errorf("страница кейсов не содержит класс сложности %q", className)
+		}
+	}
+	for _, difficulty := range []string{"easy", "medium", "hard"} {
+		status, body := get(t, ts.Client(), ts.URL+"/cases/frontend?difficulty="+difficulty)
+		if status != http.StatusOK {
+			t.Errorf("сложность %s: статус %d", difficulty, status)
+			continue
+		}
+		if strings.Contains(body, "ZgotmplZ") || strings.Contains(body, "<no value>") {
+			t.Errorf("сложность %s: шаблон содержит ошибку", difficulty)
+		}
+	}
+}
+
+func TestHeaderUsesGlassAndDistinctControls(t *testing.T) {
+	css, err := readFile(t, "static/css/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pattern := range []string{
+		`.site-header\s*\{[^}]*backdrop-filter:\s*blur`,
+		`.site-header\.is-scrolled\s*\{[^}]*background:\s*rgba`,
+		`.header-actions \.btn\s*\{[^}]*box-shadow`,
+		`.icon-btn\s*\{[^}]*box-shadow`,
+	} {
+		if !regexp.MustCompile(pattern).MatchString(css) {
+			t.Errorf("стили шапки не содержат правило %q", pattern)
+		}
+	}
+
+	js, err := readFile(t, "static/js/theme-init.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(js, "is-scrolled") || !strings.Contains(js, "window.scrollY") {
+		t.Error("шапка должна переключать стеклянное состояние при скролле")
+	}
+}
+
+func TestLandingCardsAndPreviewUseGlass(t *testing.T) {
+	css, err := readFile(t, "static/css/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pattern := range []string{
+		`\.card\s*\{[^}]*backdrop-filter:\s*blur`,
+		`\.card\s*\{[^}]*rgba\(`,
+		`\.preview\s*\{[^}]*backdrop-filter:\s*blur`,
+		`\.preview\s*\{[^}]*rgba\(`,
+	} {
+		if !regexp.MustCompile(pattern).MatchString(css) {
+			t.Errorf("стили стеклянных карточек не содержат правило %q", pattern)
+		}
+	}
+}
+
+func TestAboutPageIsSubstantive(t *testing.T) {
+	ts := testServer(t)
+	defer ts.Close()
+	status, body := get(t, ts.Client(), ts.URL+"/about")
+	if status != http.StatusOK {
+		t.Fatalf("страница «О проекте»: статус %d", status)
+	}
+	for _, text := range []string{"Миссия и идея", "Для кого проект", "Что внутри платформы", "Принципы проекта", "Границы MVP", "Студенческий MVP"} {
+		if !strings.Contains(body, text) {
+			t.Errorf("страница «О проекте» не содержит %q", text)
+		}
+	}
+}
+
 // Все страницы отдаются, собираются из base.html и не содержат следов шаблонных ошибок.
 func TestAllPagesRender(t *testing.T) {
 	ts := testServer(t)
@@ -238,6 +323,38 @@ func TestDirectionsHaveCases(t *testing.T) {
 	}
 }
 
+func TestVolunteerTaskCatalogIsPopulated(t *testing.T) {
+	ts := testServer(t)
+	defer ts.Close()
+	client := &http.Client{}
+
+	status, body := get(t, client, ts.URL+"/volunteering")
+	if status != http.StatusOK {
+		t.Fatalf("каталог волонтёрства: статус %d", status)
+	}
+	for _, title := range []string{
+		"Лендинг для социального центра",
+		"Цифровой гид для школьной экскурсии",
+		"Памятка для волонтёра поддержки",
+		"Таблица регистрации на субботник",
+		"Аудит доступности страницы мероприятий",
+	} {
+		if !strings.Contains(body, title) {
+			t.Errorf("каталог не содержит задачу %q", title)
+		}
+	}
+
+	status, detail := get(t, client, ts.URL+"/volunteering/museum-guide")
+	if status != http.StatusOK {
+		t.Fatalf("страница задачи музея: статус %d", status)
+	}
+	for _, text := range []string{"Роль организации", "Как выполнить задачу", "Ожидаемый результат"} {
+		if !strings.Contains(detail, text) {
+			t.Errorf("страница задачи не содержит %q", text)
+		}
+	}
+}
+
 func TestMentorsFilter(t *testing.T) {
 	ts := testServer(t)
 	defer ts.Close()
@@ -250,6 +367,35 @@ func TestMentorsFilter(t *testing.T) {
 	_, empty := get(t, client, ts.URL+"/mentors?dir=Nope")
 	if !strings.Contains(empty, "пока нет") {
 		t.Fatal("для пустого фильтра нужно пустое состояние")
+	}
+}
+
+func TestDemoMentorProfilesAreComplete(t *testing.T) {
+	ts := testServer(t)
+	defer ts.Close()
+	client := &http.Client{}
+
+	status, body := get(t, client, ts.URL+"/mentors")
+	if status != http.StatusOK {
+		t.Fatalf("каталог менторов: статус %d", status)
+	}
+	for _, name := range []string{"Дарья П.", "Иван С.", "София К.", "Артём Л.", "Марина Л.", "Елена В."} {
+		if !strings.Contains(body, name) {
+			t.Errorf("каталог не содержит профиля %q", name)
+		}
+	}
+	if !strings.Contains(body, "Темы:</strong>") {
+		t.Error("карточка наставника не показывает темы консультации")
+	}
+
+	status, profile := get(t, client, ts.URL+"/mentors/elena-product")
+	if status != http.StatusOK {
+		t.Fatalf("профиль Елены: статус %d", status)
+	}
+	for _, text := range []string{"Чем может помочь наставник", "Темы консультации", "Формат работы", "product discovery"} {
+		if !strings.Contains(profile, text) {
+			t.Errorf("профиль Елены не содержит %q", text)
+		}
 	}
 }
 

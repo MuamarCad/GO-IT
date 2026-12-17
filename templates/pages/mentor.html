@@ -10,8 +10,12 @@
         <div><p class="eyebrow" style="margin:0">Наставник</p><h1 style="margin:0;font-size:1.8rem">{{.Data.Mentor.DisplayName}}</h1></div>
       </div>
       <p><span class="tag">{{.Data.Mentor.Specialization}}</span> <span class="tag">{{.Data.Mentor.Level}}</span> <span class="tag">{{.Data.Mentor.Format}}</span></p>
-      <p><strong>Темы:</strong> {{.Data.Mentor.Topics}}</p>
+      <h2>Чем может помочь наставник</h2>
       <p>{{.Data.Mentor.Description}}</p>
+      <h2>Темы консультации</h2>
+      <p>{{.Data.Mentor.Topics}}</p>
+      <h2>Формат работы</h2>
+      <p>Онлайн-консультация длительностью около 30 минут. Перед встречей наставник предложит прислать конкретный вопрос или пример задачи.</p>
     </article>
     {{template "application_form" dict "Action" (printf "/mentors/%s/applications" .Data.Mentor.Slug) "Title" "Заявка на консультацию" "Submit" "Отправить заявку" "SentText" "Заявка сохранена." "Form" .Data.Form "CSRF" .CSRF}}
   </div>

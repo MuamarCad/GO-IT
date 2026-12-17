@@ -55,8 +55,12 @@
             <div class="lk-item-title">{{.Name}}</div>
             <p class="lk-item-meta">{{.Description}}</p>
           </div>
-          <a class="btn btn--outline btn--sm lk-item-action" href="/roadmaps/{{.Slug}}">Открыть</a>
+          <a class="btn btn--primary btn--sm lk-item-action" href="/roadmaps/{{.Slug}}">Открыть</a>
         </div>
+        {{end}}
+        {{if not .Data.NextTopics}}
+        <p class="hint">Темы для следующего шага появятся после выбора roadmap.</p>
+        <a class="btn btn--primary" href="/roadmaps">Смотреть roadmap'ы</a>
         {{end}}
       </div>
     </div>

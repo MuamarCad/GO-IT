@@ -153,7 +153,7 @@ func TestConcurrentAnswersInOneSessionDoNotCrash(t *testing.T) {
 }
 
 func TestSpecificationListsEveryRoute(t *testing.T) {
-	spec, err := readFile(t, "SPECIFICATION.md")
+	spec, err := readFile(t, "docs/product/specification.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestSpecificationListsEveryRoute(t *testing.T) {
 		count++
 		inCode[method+" "+route] = true
 		if !strings.Contains(spec, "| "+method+" | `"+route+"` |") {
-			t.Errorf("маршрут %s %s есть в router.go, но не описан в SPECIFICATION.md §8", method, route)
+			t.Errorf("маршрут %s %s есть в router.go, но не описан в docs/product/specification.md §8", method, route)
 		}
 		return nil
 	})
@@ -184,12 +184,12 @@ func TestSpecificationListsEveryRoute(t *testing.T) {
 			continue
 		}
 		if !inCode[m[1]+" "+m[2]] {
-			t.Errorf("в SPECIFICATION.md описан маршрут %s %s, которого нет в router.go", m[1], m[2])
+			t.Errorf("в docs/product/specification.md описан маршрут %s %s, которого нет в router.go", m[1], m[2])
 		}
 	}
 	want := fmt.Sprintf("Всего %d (включая обработчик 404)", count+1+1) // +статика +404
 	if !strings.Contains(spec, want) {
-		t.Errorf("в SPECIFICATION.md §8 нет строки %q", want)
+		t.Errorf("в docs/product/specification.md §8 нет строки %q", want)
 	}
 }
 
@@ -277,6 +277,7 @@ func TestEveryLKPageOpensDirectlyWithoutLogin(t *testing.T) {
 					t.Errorf("%s: в ответе найдено %q", p, bad)
 				}
 			}
+
 			if !strings.Contains(body, `<body class="lk-page">`) {
 				t.Errorf("%s: шапка сайта не скрыта (нет lk-page)", p)
 			}
@@ -294,6 +295,76 @@ func TestEveryLKPageOpensDirectlyWithoutLogin(t *testing.T) {
 			}
 			_ = role
 		}
+	}
+}
+
+func TestStudentLKContentAndRecommendationStyles(t *testing.T) {
+	ts := authTestServer(t)
+
+	status, overview, _ := getLK(t, ts, "/lk/student")
+	if status != http.StatusOK {
+		t.Fatalf("обзор ученика: статус %d", status)
+	}
+	for _, text := range []string{"Рекомендуем продолжить", "lk-recommendation-item", "lk-type-badge", "Записаться"} {
+		if !strings.Contains(overview, text) {
+			t.Errorf("обзор ученика не содержит %q", text)
+		}
+	}
+
+	status, cases, _ := getLK(t, ts, "/lk/student/cases")
+	if status != http.StatusOK {
+		t.Fatalf("кейсы ученика: статус %d", status)
+	}
+	if !strings.Contains(cases, "lk-case-item") || !strings.Contains(cases, "Активный кейс") {
+		t.Error("страница «Мои кейсы» не содержит единый формат карточки или активный кейс")
+	}
+
+	status, roadmap, _ := getLK(t, ts, "/lk/student/roadmap")
+	if status != http.StatusOK {
+		t.Fatalf("roadmap ученика: статус %d", status)
+	}
+	for _, text := range []string{"Что изучить дальше", "Адаптивная сетка", "HTTP и валидация"} {
+		if !strings.Contains(roadmap, text) {
+			t.Errorf("roadmap ученика не содержит %q", text)
+		}
+	}
+
+	status, mentors, _ := getLK(t, ts, "/lk/student/mentors")
+	if status != http.StatusOK {
+		t.Fatalf("менторы ученика: статус %d", status)
+	}
+	for _, text := range []string{"lk-mentor-grid", "lk-mentor-item", "Каталог менторов", "Профиль"} {
+		if !strings.Contains(mentors, text) {
+			t.Errorf("страница менторов не содержит %q", text)
+		}
+	}
+}
+
+func TestMentorScheduleAndLandingFooterStyles(t *testing.T) {
+	ts := authTestServer(t)
+
+	status, body, _ := getLK(t, ts, "/lk/mentor/schedule")
+	if status != http.StatusOK {
+		t.Fatalf("расписание ментора: статус %d", status)
+	}
+	for _, text := range []string{"lk-calendar", "lk-calendar-week", "lk-calendar-grid", "lk-calendar-event", "lk-calendar-times", "Время", "Пн", "Вс"} {
+		if !strings.Contains(body, text) {
+			t.Errorf("расписание ментора не содержит %q", text)
+		}
+	}
+
+	css, err := readFile(t, "static/css/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`\.band-cta\s*\{[^}]*background:\s*var\(--hero-bg\)[^}]*color:\s*var\(--hero-text\)`).MatchString(css) {
+		t.Error("блок перед футером должен использовать фирменный тёмно-синий фон лендинга")
+	}
+	if !regexp.MustCompile(`\.site-footer\s*\{[^}]*background:\s*#ffffff[^}]*color:\s*#4b5563`).MatchString(css) {
+		t.Error("футер должен иметь белый фон")
+	}
+	if !regexp.MustCompile(`\.footer-nav a\s*\{[^}]*color:\s*#1d4ed8`).MatchString(css) {
+		t.Error("ссылки футера должны быть синими")
 	}
 }
 

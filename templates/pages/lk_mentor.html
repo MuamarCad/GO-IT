@@ -55,6 +55,55 @@
     <div class="lk-section">
       <h2 class="lk-section-title">Ближайшие консультации</h2>
       {{if .Data.UpcomingSessions}}
+      {{if eq $a "mentor-schedule"}}
+      <div class="lk-calendar" role="table" aria-label="Календарь консультаций на неделю">
+        <div class="lk-calendar-week" role="row">
+          <div class="lk-calendar-time-head" role="columnheader">Время</div>
+          <div class="lk-calendar-day" role="columnheader"><span>Пн</span><strong>10</strong></div>
+          <div class="lk-calendar-day" role="columnheader"><span>Вт</span><strong>11</strong></div>
+          <div class="lk-calendar-day" role="columnheader"><span>Ср</span><strong>12</strong></div>
+          <div class="lk-calendar-day lk-calendar-day--active" role="columnheader"><span>Чт</span><strong>13</strong></div>
+          <div class="lk-calendar-day" role="columnheader"><span>Пт</span><strong>14</strong></div>
+          <div class="lk-calendar-day lk-calendar-day--weekend" role="columnheader"><span>Сб</span><strong>15</strong></div>
+          <div class="lk-calendar-day lk-calendar-day--weekend" role="columnheader"><span>Вс</span><strong>16</strong></div>
+        </div>
+        <div class="lk-calendar-grid" role="rowgroup">
+          <div class="lk-calendar-times" role="rowheader">
+            <time>09:00</time>
+            <time>12:00</time>
+            <time>15:00</time>
+            <time>18:00</time>
+          </div>
+          <div class="lk-calendar-column" role="cell"><span class="lk-calendar-empty">Свободно</span></div>
+          <div class="lk-calendar-column" role="cell"><span class="lk-calendar-empty">Свободно</span></div>
+          <div class="lk-calendar-column" role="cell"><span class="lk-calendar-empty">Свободно</span></div>
+          <div class="lk-calendar-column lk-calendar-column--active" role="cell">
+            {{range .Data.UpcomingSessions}}
+            {{if eq .Date "13 ноя"}}
+            <div class="lk-calendar-event">
+              <time>{{.Time}}</time>
+              <strong>{{.StudentName}}</strong>
+              <span>{{.Topic}}</span>
+            </div>
+            {{end}}
+            {{end}}
+          </div>
+          <div class="lk-calendar-column" role="cell">
+            {{range .Data.UpcomingSessions}}
+            {{if eq .Date "14 ноя"}}
+            <div class="lk-calendar-event">
+              <time>{{.Time}}</time>
+              <strong>{{.StudentName}}</strong>
+              <span>{{.Topic}}</span>
+            </div>
+            {{end}}
+            {{end}}
+          </div>
+          <div class="lk-calendar-column lk-calendar-column--weekend" role="cell"><span class="lk-calendar-empty">Выходной</span></div>
+          <div class="lk-calendar-column lk-calendar-column--weekend" role="cell"><span class="lk-calendar-empty">Выходной</span></div>
+        </div>
+      </div>
+      {{else}}
       <div class="lk-schedule">
         {{range .Data.UpcomingSessions}}
         <div class="lk-schedule-item">
@@ -66,6 +115,7 @@
         </div>
         {{end}}
       </div>
+      {{end}}
       {{else}}
       <p class="hint">Ближайших консультаций нет.</p>
       {{end}}

@@ -12,8 +12,21 @@
       <span class="tag">{{capfirst .Profession}}</span>
       <h2>{{.Title}}</h2>
       <p>{{.Intro}}</p>
-      <p class="hint" style="margin-top:0">Вопросов: {{len .Questions}} · около 3 минут</p>
-      <a class="btn btn--cta" href="/cases/{{.Slug}}">Начать</a>
+      <p class="hint" style="margin-top:0">Всего вопросов: {{len .Questions}}</p>
+      <div class="case-difficulty" aria-label="Выберите сложность кейса">
+        <a class="btn btn--outline btn--sm" href="/cases/{{.Slug}}?difficulty=easy">
+          <strong>Лёгкий</strong>
+          <span>6 вопросов</span>
+        </a>
+        <a class="btn case-difficulty--medium btn--sm" href="/cases/{{.Slug}}?difficulty=medium">
+          <strong>Средний</strong>
+          <span>12 вопросов</span>
+        </a>
+        <a class="btn case-difficulty--hard btn--sm" href="/cases/{{.Slug}}?difficulty=hard">
+          <strong>Сложный</strong>
+          <span>{{len .Questions}} вопросов</span>
+        </a>
+      </div>
     </article>
     {{end}}
   </div>
